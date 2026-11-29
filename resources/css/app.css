@@ -521,6 +521,8 @@ select.input-field option {
 
 /* Leaderboard 1 run (Jamming): tanpa kolom RUN 2. */
 .score-single .score-header, .score-single .score-row { grid-template-columns: 64px 1fr 110px 140px; }
+/* Cek heat (tanpa nilai): hanya kolom # dan RIDER, menimpa semua grid responsif di atas */
+.score-scroll.score-nosc .score-header, .score-scroll.score-nosc .score-row { grid-template-columns: 54px 1fr !important; }
 @media (max-width: 580px) { .score-single .score-header, .score-single .score-row { grid-template-columns: 54px 1fr 120px; } }
 @container scorecard (max-width: 560px) { .score-single .score-header, .score-single .score-row { grid-template-columns: 54px 1fr 120px; } }
 @container scorecard (max-width: 360px) { .score-single .score-header, .score-single .score-row { grid-template-columns: 46px 1fr 100px; } }

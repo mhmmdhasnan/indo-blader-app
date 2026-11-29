@@ -205,46 +205,7 @@
         </div>
     </section>
 
-    {{-- ── TOP RIDERS STRIP ── --}}
-    <section style="border-top:2px solid var(--ink);border-bottom:2px solid var(--ink);background:var(--bg-2);">
-        <div class="wrap section">
-            <div class="between" style="margin-bottom:34px;align-items:flex-end;gap:20px;flex-wrap:wrap;">
-                <div>
-                    <div class="eyebrow-row" style="margin-bottom:10px;">
-                        <span class="mono" style="font-size:11px;color:var(--lime);font-weight:700;">02 /</span>
-                        <span class="kicker">NATIONAL POWER RANKING</span>
-                    </div>
-                    <h2 class="display" style="font-size:clamp(34px,5vw,64px);">Top Riders</h2>
-                </div>
-                <a href="{{ route('rankings') }}" class="btn btn-ghost">Full Rankings →</a>
-            </div>
-            <div class="panel" style="overflow:hidden;">
-                @foreach($topRiders as $i => $r)
-                    <a href="{{ route('riders.show', $r->slug) }}" class="between rider-list-row" style="
-                        padding:14px 20px;
-                        border-bottom:{{ !$loop->last ? '1px solid var(--line)' : 'none' }};
-                        gap:12px;transition:background .12s;display:flex;align-items:center;
-                    " onmouseover="this.style.background='var(--panel-2)'" onmouseout="this.style.background='transparent'">
-                        <div class="flex" style="align-items:center;gap:14px;min-width:0;flex:1;">
-                            <span class="display tnum" style="font-size:30px;width:46px;flex-shrink:0;color:{{ $i === 0 ? 'var(--lime)' : ($i < 3 ? 'var(--ink)' : 'var(--ink-faint)') }};">{{ str_pad($i+1,2,'0',STR_PAD_LEFT) }}</span>
-                            <x-avatar :initials="$r->initials" :size="42" :ring="$i === 0" />
-                            <div class="col" style="min-width:0;">
-                                <span class="label" style="font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ $r->name }}</span>
-                                <span class="mono dim" style="font-size:10px;letter-spacing:0.1em;">{{ strtoupper($r->city) }}</span>
-                            </div>
-                        </div>
-                        <div class="flex rider-list-meta" style="align-items:center;gap:16px;flex-shrink:0;">
-                            <x-cat-badge :cat="$r->category" />
-                            <div class="col" style="align-items:flex-end;">
-                                <span class="display tnum" style="font-size:24px;line-height:1;">{{ number_format($r->points) }}</span>
-                                <span class="mono dim" style="font-size:9px;letter-spacing:0.16em;">POINTS</span>
-                            </div>
-                        </div>
-                    </a>
-                @endforeach
-            </div>
-        </div>
-    </section>
+    {{-- TOP RIDERS STRIP (02 / NATIONAL POWER RANKING): disembunyikan sementara (blok asli ada di git history). --}}
 
     {{-- FEATURED RIDERS & BUILT FOR COMPETITION: disembunyikan sementara (blok asli ada di git history). --}}
 

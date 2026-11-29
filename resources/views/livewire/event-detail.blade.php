@@ -191,7 +191,7 @@
                                     <span class="label" style="font-size:13px;">{{ strtoupper($sec['heat']) }}</span>
                                     <span class="mono dim" style="font-size:10px;">{{ $sec['stage'] }} · {{ $sec['rows']->count() }} rider</span>
                                 </div>
-                                @include('livewire.partials.score-table', ['rows' => $sec['rows'], 'single' => (bool) $lb['division']->is_jamming])
+                                @include('livewire.partials.score-table', ['rows' => $sec['rows'], 'single' => (bool) $lb['division']->is_jamming, 'hideScores' => true])
                             </div>
                         @endforeach
                     </div>

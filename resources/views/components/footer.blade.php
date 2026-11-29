@@ -2,7 +2,7 @@
 $navLinks = [
     ['label' => 'Home', 'route' => 'home'],
     ['label' => 'Events', 'route' => 'events'],
-    ['label' => 'Rankings', 'route' => 'rankings'],
+//    ['label' => 'Rankings', 'route' => 'rankings'],
     ['label' => 'Riders', 'route' => 'riders'],
     ['label' => 'Gallery', 'route' => 'gallery'],
     ['label' => 'Results', 'route' => 'bracket'],
