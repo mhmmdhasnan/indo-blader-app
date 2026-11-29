@@ -330,7 +330,7 @@
             ];
         @endphp
         @if($scored->isNotEmpty() && !empty($igTags))
-            <div style="margin-bottom:18px;" x-data="igShare(@js($igData))" wire:ignore>
+            <div style="margin-bottom:18px;" wire:key="ig-share-{{ $liveDivision->id }}" x-data="igShare(@js($igData))" wire:ignore>
                 <div style="display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap;">
                     <span class="mono dim" style="font-size:10px;letter-spacing:.04em;">
                         Jangan lupa tag @foreach($igTags as $tag)&#64;{{ $tag }}{{ !$loop->last ? ($loop->remaining === 1 ? ' dan ' : ', ') : '' }}@endforeach
