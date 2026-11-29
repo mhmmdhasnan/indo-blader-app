@@ -55,7 +55,7 @@
     {{-- Tabs --}}
     <div style="border-bottom:2px solid var(--ink);background:var(--bg);">
         <div class="wrap flex" style="gap:0;overflow-x:auto;">
-            @foreach(['OVERVIEW','COMPETITOR','SCHEDULE','CATEGORIES','RULES','PRIZE','LOCATION'] as $t)
+            @foreach(['OVERVIEW','COMPETITOR','LEADERBOARD','SCHEDULE','CATEGORIES','RULES','PRIZE','LOCATION'] as $t)
                 <button wire:click="$set('tab','{{ $t }}')" class="label" style="
                     font-size:12px;padding:18px 20px;border-bottom:3px solid {{ $tab === $t ? 'var(--lime)' : 'transparent' }};
                     color:{{ $tab === $t ? 'var(--ink)' : 'var(--ink-dim)' }};white-space:nowrap;transition:color .15s;
@@ -171,6 +171,34 @@
                 <div class="panel center" style="padding:40px;color:var(--ink-dim);">Belum ada rider yang terdaftar.</div>
             @endforelse
             </div>
+        @endif
+
+        @if($tab === 'LEADERBOARD')
+            @if(count($lbDivisions) > 1)
+                <div class="flex gap-s" style="margin-bottom:16px;flex-wrap:wrap;">
+                    @foreach(['' => 'SEMUA'] + $lbDivisions as $id => $name)
+                        <button type="button" wire:click="$set('lbDivision','{{ $id }}')" class="btn btn-sm {{ (string) $id === $lbDivision ? 'btn-lime' : 'btn-ghost' }}" style="font-size:10px;">{{ strtoupper($name) }}</button>
+                    @endforeach
+                </div>
+            @endif
+            @forelse($leaderboards as $lb)
+                <div style="margin-bottom:28px;">
+                    <div class="mono" style="font-size:12px;letter-spacing:0.14em;color:var(--lime);margin-bottom:10px;">{{ strtoupper($lb['division']->name) }}</div>
+                    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:16px;align-items:start;">
+                        @foreach($lb['sections'] as $sec)
+                            <div class="panel" style="overflow:hidden;">
+                                <div class="between" style="padding:10px 16px;background:var(--bg-2);border-bottom:2px solid var(--ink);gap:8px;">
+                                    <span class="label" style="font-size:13px;">{{ strtoupper($sec['heat']) }}</span>
+                                    <span class="mono dim" style="font-size:10px;">{{ $sec['stage'] }} · {{ $sec['rows']->count() }} rider</span>
+                                </div>
+                                @include('livewire.partials.score-table', ['rows' => $sec['rows'], 'single' => (bool) $lb['division']->is_jamming])
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
+            @empty
+                <div class="panel center" style="padding:40px;color:var(--ink-dim);">Belum ada leaderboard untuk event ini.</div>
+            @endforelse
         @endif
 
         @if($tab === 'CATEGORIES')

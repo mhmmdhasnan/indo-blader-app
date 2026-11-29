@@ -31,10 +31,8 @@
         <div style="position:relative;min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--bg);overflow:hidden;">
             {{-- Bumper logo loop — plays behind the sponsor banners while the
                  screen is idle (jeda antar sesi / sebelum event mulai). --}}
-            <video autoplay loop muted playsinline
+            <img src="{{ asset('motion/bumper-framebladescore.gif') }}" alt=""
                 style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;">
-                <source src="{{ asset('motion/bumper-logo.mp4') }}" type="video/mp4">
-            </video>
 
             {{-- Timer heat Jamming Season — hanya muncul saat heat jamming sedang berjalan. --}}
             <div x-data="jamClock()" x-init="boot()" x-show="jam && phase === 'RUNNING'" x-cloak
@@ -123,6 +121,8 @@
         .aud-gc { flex:1; min-height:0; display:grid; grid-template-columns:repeat(var(--c,2),1fr); grid-auto-rows:1fr; gap:calc(24*var(--u)); }
         .aud-gc > div { min-width:0; border:calc(4*var(--u)) solid var(--ink); background:var(--panel); display:flex; align-items:center; gap:calc(32*var(--u)); padding:0 calc(40*var(--u)); }
         .aud-gc i { flex:none; display:grid; place-items:center; width:calc(140*var(--u)); height:calc(140*var(--u)); border-radius:999px; border:calc(6*var(--u)) solid var(--line-strong); font-style:normal; font-family:'Bebas Neue','Arial Black',Impact,sans-serif; font-weight:900; font-size:calc(64*var(--u)); }
+        .aud-gc i { position:relative; overflow:hidden; }
+        .aud-gc i img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:top center; }
         .aud-gc b { display:block; font-family:'Bebas Neue','Arial Black',Impact,sans-serif; font-weight:900; font-size:calc(72*var(--u)); line-height:calc(68*var(--u)); letter-spacing:.02em; overflow-wrap:anywhere; }
         .aud-gc small { font-family:var(--font-mono); font-weight:700; font-size:calc(26*var(--u)); letter-spacing:.1em; color:var(--ink-dim); text-transform:uppercase; }
         .aud-gc.s i { width:calc(96*var(--u)); height:calc(96*var(--u)); font-size:calc(44*var(--u)); border-width:calc(5*var(--u)); }
@@ -134,6 +134,7 @@
         .at.d-big   { --rh:148; --rk:104; --av:92; --nm:56; --ct:26; --rn:44; --bs:112; }
         .at.d-mid   { --rh:118; --rk:80;  --av:72; --nm:46; --ct:22; --rn:38; --bs:88; }
         .at.d-tight { --rh:84;  --rk:60;  --av:56; --nm:38; --ct:20; --rn:30; --bs:64; }
+        .at.d-mg    { --rh:66; --rk:48; --av:54; --nm:38; --ct:19; --rn:30; --bs:52; }
         .at.d-xs    { --rh:60;  --rk:42;  --av:42; --nm:28; --ct:16; --rn:22; --bs:42; }
         .at-row { display:grid; grid-template-columns:calc(150*var(--u)) 1fr calc(220*var(--u)) calc(220*var(--u)) calc(280*var(--u)); align-items:center; height:calc(var(--rh)*var(--u)); padding:0 calc(32*var(--u)); border-bottom:calc(2*var(--u)) solid var(--line); background:var(--panel); border-left:calc(8*var(--u)) solid transparent; }
         .at-row.h { height:calc(56*var(--u)); background:transparent; font-family:var(--font-mono); font-weight:700; font-size:calc(24*var(--u)); letter-spacing:.14em; color:var(--ink-dim); border-bottom:calc(2*var(--u)) solid var(--ink); }
@@ -438,7 +439,8 @@
                 <div class="aud-gc {{ $ngRows->count() > 6 ? 's' : '' }}" style="--c:{{ $ngCols }};">
                     @foreach($ngRows as $row)
                         <div wire:key="ng-{{ $row['rider']->id ?? $loop->index }}">
-                            <i>{{ $initialsOf($row['rider']->name) }}</i>
+                            @php $ngPhoto = $jamPhotos[$row['rider']->id ?? 0] ?? null; @endphp
+                            <i>{{ $initialsOf($row['rider']->name) }}@if($ngPhoto)<img src="{{ $ngPhoto }}" alt="" loading="lazy" onerror="this.style.display='none'">@endif</i>
                             <span style="min-width:0;"><b>{{ $row['rider']->name }}</b><small>{{ $row['rider']->city ?? '—' }}</small></span>
                         </div>
                     @endforeach
@@ -531,7 +533,26 @@
                 </div>
                 @endif
 
-                @if($scoreSections->isNotEmpty())
+                @if($scoreSections->isNotEmpty() && ($heatView ?? 'grid') === 'gabung')
+                    {{-- Merged version: all heats as one ranking, 10 riders per page (1–10, then 11–20, ...), rotating every 8 s. --}}
+                    @php
+                        $mgAll   = $scoreSections->flatMap(fn ($sec) => $sec['leaderboard'])->sortByDesc(fn ($r) => (float) ($r['total'] ?? $r['best'] ?? 0))->values();
+                        $mgPages = $mgAll->chunk(10);
+                        $mgCount = $mgAll->count();
+                    @endphp
+                    <div x-data="{ page: 0, n: {{ max(1, $mgPages->count()) }}, per: 10, total: {{ $mgCount }}, t: null,
+                                   init() { if (this.n > 1) this.t = setInterval(() => { this.page = (this.page + 1) % this.n }, 8000); },
+                                   destroy() { clearInterval(this.t); } }">
+                        @foreach($mgPages as $pi => $pageRows)
+                            <div wire:key="mg-{{ $pi }}" x-show="page === {{ $pi }}" @if($pi > 0) style="display:none;" @endif>
+                                @include('livewire.partials.live-score-table', ['rows' => $pageRows, 'allRows' => $mgAll, 'density' => 'd-mg'])
+                            </div>
+                        @endforeach
+                        @if($mgCount > 10)
+                            <div class="aud-note" x-text="'RIDERS ' + (page * per + 1) + '–' + Math.min((page + 1) * per, total) + ' OF ' + total + ' · ROTATES EVERY 8 SECONDS'"></div>
+                        @endif
+                    </div>
+                @elseif($scoreSections->isNotEmpty())
                     {{-- "Semua" group: 1 heat = 1 kotak, grid kolom sama lebar. Kolom/kepadatan menurut jumlah heat
                          (1-3 heat: 1 baris besar; 4: 2x2; 5-6: 3 kolom; 7+: 4 kolom) supaya muat tanpa diperkecil. --}}
                     @php
