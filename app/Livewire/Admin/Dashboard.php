@@ -137,6 +137,7 @@ class Dashboard extends Component
     public string $evBannerPath = '';
     public        $evLogoFile = null;
     public string $evLogoPath = '';
+    public string $evInstagram = '';
     public int    $evRunDuration = 60;
     public array  $evRules      = [];
     public array  $evSchedule   = [];
@@ -574,6 +575,7 @@ class Dashboard extends Component
         $this->evBannerPath        = '';
         $this->evLogoFile          = null;
         $this->evLogoPath          = '';
+        $this->evInstagram         = '';
         $this->evRunDuration       = 60;
         $this->evRules             = [];
         $this->evSchedule          = [];
@@ -606,6 +608,7 @@ class Dashboard extends Component
         $this->evBannerPath  = $ev->banner ?? '';
         $this->evLogoFile    = null;
         $this->evLogoPath    = $ev->logo ?? '';
+        $this->evInstagram   = $ev->instagram ?? '';
         $this->evRunDuration = $ev->run_duration ?? 60;
         $this->evRules       = $ev->rules ?? [];
         $this->evSchedule    = $ev->schedule ?? [];
@@ -649,6 +652,7 @@ class Dashboard extends Component
             'evEntryFee'   => 'required|integer|min:0',
             'evBannerFile' => 'nullable|image|max:5120',
             'evLogoFile'   => 'nullable|image|max:2048',
+            'evInstagram'  => ['nullable', 'regex:/^@?[A-Za-z0-9._]{1,30}$/'],
             'evRunDuration'=> 'required|integer|min:30|max:300',
             'evRules'         => 'nullable|array',
             'evRules.*'       => 'nullable|string|max:300',
@@ -669,6 +673,7 @@ class Dashboard extends Component
             'evPrize'      => 'prize',
             'evBannerFile' => 'banner',
             'evLogoFile'   => 'logo',
+            'evInstagram'  => 'instagram event',
         ]);
 
         $rules = array_values(array_filter($this->evRules, fn ($r) => trim((string) $r) !== ''));
@@ -705,6 +710,7 @@ class Dashboard extends Component
             'featured'     => $this->evFeatured,
             'banner'       => $bannerPath ?: null,
             'logo'         => $logoPath ?: null,
+            'instagram'    => ltrim(trim($this->evInstagram), '@') ?: null,
             'run_duration' => $this->evRunDuration,
             'rules'        => $rules,
             'schedule'     => $schedule,

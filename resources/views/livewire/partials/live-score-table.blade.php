@@ -4,13 +4,19 @@
      Inherits $displayPhase, $event, $stage, $qualificationAnnounced, $finalistRegIds dari view pemanggil.
      $winnerRow=true : baris juara (peringkat 1) lime penuh — dipakai di hasil heat.
      $allRows        : (opsional) semua baris, dipakai menghitung peringkat kalau $rows hanya satu halaman.
-     $markRiderId    : (opsional) id rider yang diberi bingkai kuning "berikutnya" (layar NEXT UP). --}}
+     $markRiderId    : (opsional) id rider yang diberi bingkai kuning "berikutnya" (layar NEXT UP).
+     $hideScores     : (opsional) true = tabel hanya untuk cek heat: tanpa nilai & tanpa peringkat, urut nama. --}}
 @php
     $compact     = $compact ?? false;
     $winnerRow   = $winnerRow ?? false;
     $density     = $density ?? 'd-big';
     $totals      = collect($allRows ?? $rows)->map(fn ($r) => (float) ($r['total'] ?? $r['best'] ?? 0));
     $markRiderId = $markRiderId ?? null;
+    $hideScores  = $hideScores ?? false;
+    if ($hideScores) {
+        // Cek heat saja: urut nama supaya urutan baris tidak membocorkan peringkat.
+        $rows = collect($rows)->sortBy(fn ($r) => mb_strtolower($r['rider']->name ?? ''))->values();
+    }
     $oneRun      = ($division?->format ?? null) === 'JAMMING';   // Jamming: 1 run saja → kolom Run 2 disembunyikan
     $latestLabel = collect($rows)->contains(fn ($r) => $r['run2'] !== null) ? 'RUN 2' : 'RUN 1';
     $avatarSize  = 36;
@@ -20,20 +26,20 @@
     $totalSize   = '22px';
 @endphp
 @if(!$compact)
-<div class="at {{ $density }} {{ $oneRun ? 'one-run' : '' }}">
-    <div class="at-row h"><span>#</span><span>RIDER</span><span>{{ $oneRun ? 'RUN' : 'RUN 1' }}</span>@unless($oneRun)<span>RUN 2</span>@endunless<span>BEST</span></div>
+<div class="at {{ $density }} {{ $oneRun ? 'one-run' : '' }} {{ $hideScores ? 'no-sc' : '' }}">
+    <div class="at-row h"><span>#</span><span>RIDER</span>@unless($hideScores)<span>{{ $oneRun ? 'RUN' : 'RUN 1' }}</span>@unless($oneRun)<span>RUN 2</span>@endunless<span>BEST</span>@endunless</div>
     @foreach($rows as $i => $row)
         @php
             $isOnCourse = $displayPhase === 'RUNNING' && $event?->live_rider_id && ($row['rider']->id === $event->live_rider_id);
             $avatarUrl  = \App\Support\AvatarThumb::url(($row['registration'] ?? null)?->photo ?: ($row['rider']->avatar ?? null));   // thumbnail 160px (fallback foto asli)
             $rowTotal   = (float) ($row['total'] ?? $row['best'] ?? 0);
-            $rank       = $rowTotal > 0 ? 1 + $totals->filter(fn ($v) => $v > $rowTotal)->count() : $i + 1;   // seri berbagi nomor peringkat
-            $isWinner   = $winnerRow && $rank === 1 && $rowTotal > 0;
-            $isLast     = $loop->last && $loop->count > 3 && $rowTotal > 0;
+            $rank       = $hideScores ? $i + 1 : ($rowTotal > 0 ? 1 + $totals->filter(fn ($v) => $v > $rowTotal)->count() : $i + 1);   // seri berbagi nomor peringkat; mode cek heat = nomor urut
+            $isWinner   = !$hideScores && $winnerRow && $rank === 1 && $rowTotal > 0;
+            $isLast     = !$hideScores && $loop->last && $loop->count > 3 && $rowTotal > 0;
             $isFinalist = $stage === 'QUALIFICATION' && ($qualificationAnnounced ?? false) && ($finalistRegIds ?? collect())->contains($row['registration']->id ?? null);
         @endphp
         <div class="at-row {{ $isWinner ? 'lsc-win' : '' }} {{ $isOnCourse ? 'on' : '' }} {{ ($markRiderId && $row['rider']->id === $markRiderId) ? 'me' : '' }}">
-            <span class="at-rk" style="color:{{ $rank === 1 ? 'var(--lime)' : ($isLast ? 'var(--ink-faint)' : 'var(--ink)') }};">{{ str_pad($rank, 2, '0', STR_PAD_LEFT) }}</span>
+            <span class="at-rk" style="color:{{ (!$hideScores && $rank === 1) ? 'var(--lime)' : ($isLast ? 'var(--ink-faint)' : 'var(--ink)') }};">{{ str_pad($rank, 2, '0', STR_PAD_LEFT) }}</span>
             <div class="at-rd">
                 <i class="at-av" @if($avatarUrl) style="position:relative;overflow:hidden;" @endif>{{ $row['rider']->initials }}@if($avatarUrl)<img src="{{ $avatarUrl }}" alt="" decoding="async" onerror="this.remove()" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top center;display:block;">@endif</i>
                 <div style="min-width:0;">
@@ -41,6 +47,7 @@
                     <div class="at-ct">{{ $isOnCourse ? '● ON COURSE' : ($row['rider']->city ?? '—') }}</div>
                 </div>
             </div>
+            @unless($hideScores)
             @php
                 // On course = run sedang berjalan & juri belum menilai, jadi skor yang ada adalah skor run sebelumnya:
                 // tetap ditampilkan. Slot run yang sedang berjalan (belum ada nilainya) diberi "...".
@@ -59,6 +66,7 @@
             <span class="at-r" @if($curRun === 2 && $row['run2'] === null) style="color:var(--red);" @endif>{{ $row['run2'] !== null ? number_format($row['run2'], 1) : ($curRun === 2 ? '...' : '—') }}@if($btOn === 2)<small class="at-bt">(+{{ number_format($btBonus, 1) }})</small>@endif</span>
             @endunless
             <span class="at-b" style="color:{{ $rank === 1 ? 'var(--lime)' : 'var(--ink)' }};">{{ $rowTotal > 0 ? number_format($rowTotal, 1) : '—' }}</span>
+            @endunless
         </div>
     @endforeach
 </div>

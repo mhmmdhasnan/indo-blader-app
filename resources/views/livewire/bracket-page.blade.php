@@ -309,6 +309,41 @@
             @endforeach
         </div>
 
+        {{-- Share ke Instagram: gambar story hasil final + pengingat tag akun --}}
+        @php
+            // Tag: akun Instagram event ini dulu, lalu akun tetap platform (config/share.php).
+            $igTags  = collect([ltrim((string) $event->instagram, '@')])->merge(config('share.instagram_tags', []))->filter()->unique()->values()->all();
+            $igData  = [
+                'event'    => $event->title,
+                'date'     => $event->date_label,
+                'logo'     => $event->logo ? '/storage/' . ltrim($event->logo, '/') : null,
+                'division' => $liveDivision->name,
+                'tags'     => $igTags,
+                'url'      => route('bracket', $event->slug),
+                'rows'     => $liveRows->filter(fn ($r) => $r['rank'])->take(10)->map(fn ($r) => [
+                    'rank'  => $r['rank'],
+                    'name'  => $r['rider']->name,
+                    'city'  => $r['rider']->city,
+                    'total' => (float) $r['total'],
+                    'photo' => $avatarUrl($r['rider']),
+                ])->values()->all(),
+            ];
+        @endphp
+        @if($scored->isNotEmpty() && !empty($igTags))
+            <div style="margin-bottom:18px;" x-data="igShare(@js($igData))" wire:ignore>
+                <div style="display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap;">
+                    <span class="mono dim" style="font-size:10px;letter-spacing:.04em;">
+                        Jangan lupa tag @foreach($igTags as $tag)&#64;{{ $tag }}{{ !$loop->last ? ($loop->remaining === 1 ? ' dan ' : ', ') : '' }}@endforeach
+                    </span>
+                    <button type="button" class="btn btn-ghost btn-sm" @click="share()" :disabled="busy" style="white-space:nowrap;font-size:10px;padding:5px 10px;">
+                        <span x-show="!busy">Share ke Instagram</span>
+                        <span x-show="busy" x-cloak>Membuat gambar…</span>
+                    </button>
+                </div>
+                <p x-show="message" x-cloak x-text="message" class="mono dim" style="font-size:10px;margin:6px 0 0;text-align:right;"></p>
+            </div>
+        @endif
+
         {{-- Podium --}}
         @if($podium->isNotEmpty())
             <span class="kicker" style="display:block;margin-bottom:14px;color:var(--lime);">🏆 PODIUM</span>

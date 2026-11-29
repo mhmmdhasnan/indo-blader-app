@@ -11,7 +11,7 @@ class Event extends Model
 {
     protected $fillable = [
         'slug', 'title', 'edition', 'city', 'venue', 'latitude', 'longitude', 'date', 'date_label',
-        'status', 'type', 'categories', 'prize', 'prize_hidden', 'entry_fee', 'pay_via_pic', 'featured', 'blurb', 'banner', 'logo',
+        'status', 'type', 'categories', 'prize', 'prize_hidden', 'entry_fee', 'pay_via_pic', 'featured', 'blurb', 'banner', 'logo', 'instagram',
         'schedule', 'rules',
         'run_duration', 'live_rider_id', 'live_run_number', 'live_phase', 'live_started_at',
         'active_division_id', 'active_group_id', 'active_run_number', 'active_registration_id', 'idle_screen', 'live_jam', 'live_duration',

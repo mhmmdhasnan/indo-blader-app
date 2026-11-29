@@ -496,6 +496,12 @@
                                         <span class="mono dim" style="font-size:9px;display:block;margin-top:4px;">Maks. 5MB. Format: JPG, PNG, WebP.</span>
                                     </div>
                                     <div>
+                                        <span class="mono dim" style="font-size:10px;display:block;margin-bottom:5px;">INSTAGRAM EVENT</span>
+                                        <input wire:model="evInstagram" type="text" class="input-field" style="width:100%;max-width:300px;" placeholder="milf.blading">
+                                        @error('evInstagram') <p style="color:var(--red);font-size:11px;margin-top:3px;">Format akun Instagram tidak valid (huruf, angka, titik, underscore).</p> @enderror
+                                        <span class="mono dim" style="font-size:9px;display:block;margin-top:4px;">Tanpa "@". Muncul sebagai pengingat tag di tombol Share hasil final.</span>
+                                    </div>
+                                    <div>
                                         <span class="mono dim" style="font-size:10px;display:block;margin-bottom:5px;">LOGO EVENT</span>
                                         @if($evLogoPath && !$evLogoFile)
                                             <div style="margin-bottom:8px;">
