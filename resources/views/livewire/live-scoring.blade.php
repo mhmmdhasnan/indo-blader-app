@@ -10,6 +10,7 @@
          data-rider="{{ $liveRider?->name ?? '' }}"
          data-initials="{{ $liveRider ? collect(preg_split('/\s+/', trim($liveRider->name), -1, PREG_SPLIT_NO_EMPTY))->map(fn($w) => mb_strtoupper(mb_substr($w, 0, 1)))->take(2)->join('') : '' }}"
          data-avatar="{{ $liveRiderPhoto ?? '' }}"
+         data-city="{{ $liveRider?->city ?? '' }}"
          data-event="{{ $event?->title ?? '' }}"
          data-run="{{ $event?->live_run_number ?? '' }}"
          data-best="{{ $liveRiderBestScore !== null ? number_format($liveRiderBestScore, 1) : '' }}"
@@ -118,6 +119,9 @@
         .at.one-run .at-row { grid-template-columns:calc(150*var(--u)) 1fr calc(300*var(--u)) calc(260*var(--u)); }
         .at.d-next.one-run .at-row { grid-template-columns:calc(110*var(--u)) 1fr calc(210*var(--u)) calc(170*var(--u)); }
         .at.d-next .at-row { grid-template-columns:calc(110*var(--u)) 1fr calc(190*var(--u)) calc(190*var(--u)) calc(170*var(--u)); padding:0 calc(24*var(--u)); }
+        /* Standings di layar reveal: kolom kiri lebih sempit dari NEXT UP, jadi kolom angka dirapatkan supaya nama tidak terpotong. */
+        .aud-rv .at.d-next .at-row { grid-template-columns:calc(80*var(--u)) 1fr calc(190*var(--u)) calc(190*var(--u)) calc(140*var(--u)); padding:0 calc(20*var(--u)); }
+        .aud-rv .at.d-next.one-run .at-row { grid-template-columns:calc(90*var(--u)) 1fr calc(190*var(--u)) calc(150*var(--u)); }
         .aud-gc { flex:1; min-height:0; display:grid; grid-template-columns:repeat(var(--c,2),1fr); grid-auto-rows:1fr; gap:calc(24*var(--u)); }
         .aud-gc > div { min-width:0; border:calc(4*var(--u)) solid var(--ink); background:var(--panel); display:flex; align-items:center; gap:calc(32*var(--u)); padding:0 calc(40*var(--u)); }
         .aud-gc i { flex:none; display:grid; place-items:center; width:calc(140*var(--u)); height:calc(140*var(--u)); border-radius:999px; border:calc(6*var(--u)) solid var(--line-strong); font-style:normal; font-family:'Bebas Neue','Arial Black',Impact,sans-serif; font-weight:900; font-size:calc(64*var(--u)); }
@@ -247,11 +251,83 @@
 
 
         {{-- ── LIVE PHASE OVERLAY ── --}}
+    @php
+        // Standings untuk layar reveal: 5 baris di sekitar rider yang baru dinilai (peringkat tetap dihitung dari semua rider).
+        $rvAll = ($scores ?? collect())->isNotEmpty()
+            ? $scores->values()
+            : ($scoreSections ?? collect())->flatMap(fn ($sec) => $sec['leaderboard'])->sortByDesc(fn ($r) => (float) ($r['total'] ?? $r['best'] ?? 0))->values();
+        $rvIdx   = $liveRider ? $rvAll->search(fn ($r) => $r['rider']->id === $liveRider->id) : false;
+        $rvStart = $rvIdx === false ? 0 : max(0, min($rvIdx - 2, $rvAll->count() - 5));
+        $rvRows  = $rvAll->slice($rvStart, 5)->values();
+    @endphp
     <div x-data="livePhaseOverlay()" x-init="boot()" x-show="phase !== 'IDLE' && phase !== 'NEXT' && !jam && !btHide" x-cloak
+         :style="{ padding: standbyStyle ? '0' : '0 32px' }"
          style="flex:1;min-height:0;background:var(--bg);padding:0 32px;">
 
-            {{-- ── ESPORTS CARD ── --}}
-            <div style="position:relative;display:grid;grid-template-columns:3fr 3fr 6fr;height:100%;min-height:0;overflow:hidden;border-left:2px solid var(--ink);border-right:2px solid var(--ink);">
+            {{-- ── RUN BERTIMER, JUDGING & REVEAL: tata letak sama dengan STANDBY (kartu rider di kiri), kolom kanan = timer / status juri / skor ganti standings ── --}}
+            <div x-show="standbyStyle" class="aud-mn" style="display:none;height:100%;">
+              <div class="aud-fit">
+                <div class="aud-nu" x-ref="revealGrid" :style="phase === 'REVEALING' ? { gridTemplateColumns: '1fr calc(520*var(--u))' } : {}">
+                    {{-- Reveal: standings baru muncul (geser masuk dari kiri) setelah skor selesai tampil di tengah, lalu skor bergeser ke kanan. --}}
+                    <div x-show="phase === 'REVEALING'" class="aud-rv" style="display:none;min-width:0;"
+                         :style="{ opacity: revealStage === 'split' ? 1 : 0,
+                                   transform: revealStage === 'split' ? 'none' : 'translateX(calc(-70*var(--u)))',
+                                   transition: revealAnim ? 'opacity .7s ease .35s, transform .9s cubic-bezier(.22,1,.36,1) .35s' : 'none' }">
+                        <div class="aud-cap">CURRENT STANDINGS</div>
+                        @if($rvRows->isNotEmpty())
+                            @include('livewire.partials.live-score-table', ['rows' => $rvRows, 'allRows' => $rvAll, 'density' => 'd-next', 'markRiderId' => $liveRider?->id])
+                        @endif
+                    </div>
+                    <div class="aud-sp" x-show="phase !== 'REVEALING'">
+                        <div class="ph">
+                            <span x-text="initials"></span>
+                            <template x-if="avatarSrc"><img :src="avatarSrc" alt="" onerror="this.style.display='none'"></template>
+                            <span class="aud-at" :class="{ oc: phase === 'RUNNING' }" :style="phase === 'REVEALING' ? { borderColor: 'var(--lime)', color: 'var(--lime)' } : {}" x-text="{ RUNNING: 'ON COURSE', JUDGING: 'JUDGING', REVEALING: 'SCORE' }[phase] || ''"></span>
+                        </div>
+                        <div class="in">
+                            <div class="nmx" x-text="riderName"></div>
+                            <div class="ct" x-text="riderCity || '—'"></div>
+                        </div>
+                    </div>
+                    <div x-show="phase === 'RUNNING'" style="min-width:0;">
+                      <div style="display:flex;flex-direction:column;justify-content:center;align-items:center;height:100%;">
+                        <div class="aud-cap">RUN TIMER</div>
+                        <div class="aud-tm text-glow-lime" style="font-size:calc(330*var(--u));line-height:calc(300*var(--u));" x-text="remainingFormatted"></div>
+                      </div>
+                    </div>
+                    <div x-show="phase === 'JUDGING'" style="display:none;min-width:0;">
+                      <div style="display:flex;flex-direction:column;justify-content:center;align-items:center;gap:calc(40*var(--u));height:100%;text-align:center;">
+                        <div style="display:flex;align-items:center;justify-content:center;gap:calc(28*var(--u));">
+                            <div class="live-dot" style="width:calc(44*var(--u));height:calc(44*var(--u));animation-delay:0s;flex-shrink:0;"></div>
+                            <div class="live-dot" style="width:calc(44*var(--u));height:calc(44*var(--u));animation-delay:0.4s;flex-shrink:0;"></div>
+                            <div class="live-dot" style="width:calc(44*var(--u));height:calc(44*var(--u));animation-delay:0.8s;flex-shrink:0;"></div>
+                        </div>
+                        <div class="display" style="font-size:calc(150*var(--u));line-height:calc(140*var(--u));letter-spacing:.02em;">WAITING FOR JUDGES</div>
+                        <div class="aud-cap" style="margin:0;">WAITING FOR ALL JUDGES TO FINISH SCORING</div>
+                      </div>
+                    </div>
+                    <div x-show="phase === 'REVEALING'" x-ref="revealCol" style="display:none;min-width:0;">
+                      <div style="display:flex;flex-direction:column;justify-content:center;align-items:center;gap:calc(16*var(--u));height:100%;text-align:center;"
+                           :style="{ opacity: revealReady ? 1 : 0,
+                                     transform: revealStage === 'center' ? 'translateX(' + revealShift + 'px) scale(1.3)' : 'none',
+                                     transition: revealAnim ? 'transform 1s cubic-bezier(.65,0,.35,1)' : 'none' }">
+                        <div class="aud-cap" style="margin:0;" x-text="(isBestTrick ? 'ATTEMPT ' : 'RUN ') + (runNumber || '—') + ' SCORE'"></div>
+                        <div class="score-reveal-anim" style="display:flex;align-items:baseline;justify-content:center;gap:calc(20*var(--u));">
+                            <span class="display tnum text-glow-lime" style="font-size:calc(250*var(--u));line-height:calc(230*var(--u));color:var(--lime);" x-text="(score || accumulated) || '—'"></span>
+                            <span class="aud-cap" style="margin:0;" x-text="isBestTrick ? '/ 10' : '/ 100'"></span>
+                        </div>
+                        <div class="aud-cap" style="margin:0;" x-show="accumulated" x-text="'RIDER TOTAL ' + accumulated"
+                             :style="{ opacity: revealStage === 'split' ? 1 : 0, transition: revealAnim ? 'opacity .6s ease .9s' : 'none' }"></div>
+                        <div class="aud-cap" style="margin:0;" x-show="bestScore && !accumulated" x-text="'PREVIOUS BEST ' + bestScore"
+                             :style="{ opacity: revealStage === 'split' ? 1 : 0, transition: revealAnim ? 'opacity .6s ease .9s' : 'none' }"></div>
+                      </div>
+                    </div>
+                </div>
+              </div>
+            </div>
+
+            {{-- ── ESPORTS CARD (REVEALING / Best Trick) ── --}}
+            <div x-show="!standbyStyle" style="position:relative;display:grid;grid-template-columns:3fr 3fr 6fr;height:100%;min-height:0;overflow:hidden;border-left:2px solid var(--ink);border-right:2px solid var(--ink);">
 
                 {{-- COL 1: foto --}}
                 <div style="display:flex;overflow:hidden;position:relative;border-right:1px solid var(--line);">
@@ -352,7 +428,7 @@
                             <div class="live-dot" style="width:12px;height:12px;animation-delay:0.4s;flex-shrink:0;"></div>
                             <div class="live-dot" style="width:12px;height:12px;animation-delay:0.8s;flex-shrink:0;"></div>
                         </div>
-                        <p class="mono dim" style="font-size:12px;letter-spacing:0.08em;margin-top:16px;">MENUNGGU SEMUA JURI SELESAI MENILAI</p>
+                        <p class="mono dim" style="font-size:12px;letter-spacing:0.08em;margin-top:16px;">WAITING FOR ALL JUDGES TO FINISH SCORING</p>
                     </div>
 
                     {{-- REVEALING --}}
@@ -365,11 +441,11 @@
                             <span class="mono dim" style="font-size:16px;letter-spacing:0.1em;" x-text="isBestTrick ? '/ 10' : '/ 100'"></span>
                         </div>
                         <p class="mono dim" style="font-size:12px;letter-spacing:0.1em;margin-top:10px;" x-show="accumulated">
-                            TOTAL AKUMULASI RIDER — skor run ini: <span x-text="score || '—'"></span>
+                            RIDER TOTAL — this run: <span x-text="score || '—'"></span>
                         </p>
                         <template x-if="bestScore">
                             <p class="mono dim" style="font-size:16px;letter-spacing:0.08em;margin-top:20px;">
-                                SKOR TERTINGGI SEBELUMNYA<br>
+                                PREVIOUS BEST<br>
                                 <span class="display tnum text-glow-lime" style="font-size:clamp(48px,7vw,90px);color:var(--lime);line-height:1.2;" x-text="bestScore"></span>
                             </p>
                         </template>
@@ -499,9 +575,9 @@
             </div>
         @else
             @php
-                // Best Trick: begitu REVEAL, layar publik langsung leaderboard penuh (tanpa kartu skor).
-                // Overlay (livePhaseOverlay) menyembunyikan kartunya sendiri lewat getter btHide.
-                $btLeaderboard = ($isBestTrickPhase ?? false) && $displayPhase === 'REVEALING';
+                // Best Trick: saat trick berjalan layarnya NEXT UP (spotlight + standings, overlay disembunyikan lewat getter btHide);
+                // saat REVEAL memakai layar skor yang sama dengan run (standings di kiri, skor di kanan) lewat overlay.
+                $btLeaderboard = false;
                 $rowCount      = $scores->count();
                 $density       = $rowCount <= 4 ? 'd-big' : ($rowCount <= 5 ? 'd-mid' : ($rowCount <= 7 ? 'd-tight' : 'd-xs'));
             @endphp
@@ -700,7 +776,7 @@ function liveBanner() {
                 const over = !this.bt && started && (liveClock.now() / 1000 - started >= duration);
                 this.phase = over ? 'JUDGING' : 'RUNNING';
             } else if (server === 'REVEALING') {
-                this.phase = this.bt ? 'IDLE' : 'REVEALING'; // Best Trick: langsung leaderboard
+                this.phase = 'REVEALING';
             } else if (server === 'NEXT') {
                 this.phase = 'NEXT';
             } else {
@@ -731,7 +807,7 @@ function liveBanner() {
             switch (this.phase) {
                 case 'RUNNING':   return this.bt ? 'TRICK IN PROGRESS' : (this.jam ? 'HEAT IN PROGRESS' : 'RUN IN PROGRESS');
                 case 'JUDGING':   return "TIME'S UP";
-                case 'REVEALING': return this.jam ? 'HEAT RESULTS' : 'RUN SCORE';
+                case 'REVEALING': return this.jam ? 'HEAT RESULTS' : (this.bt ? 'TRICK SCORE' : 'RUN SCORE');
                 case 'NEXT':      return 'NEXT UP';
                 default:          return this.idleTitle;
             }
@@ -984,6 +1060,7 @@ function livePhaseOverlay() {
         accumulated: '',
         bestScore: '',
         avatarSrc: '',
+        riderCity: '',
         eventTitle: '',
         runNumber: '',
         divisionLabel: '',
@@ -993,6 +1070,38 @@ function livePhaseOverlay() {
         _observer: null,
         _lastStartedAt: null,
         _sounds: null,
+
+        // Animasi reveal: skor muncul di tengah ('center') lalu bergeser ke kanan sambil standings muncul di kiri ('split').
+        revealStage: 'split',
+        revealReady: true,
+        revealAnim: false,
+        revealShift: 0,
+        _revealKey: null,
+        _revealTimer: null,
+
+        _startReveal() {
+            clearTimeout(this._revealTimer);
+            this.revealAnim = false;
+            this.revealReady = false;
+            this.revealStage = 'center';
+            // Ukur posisi kolom skor setelah tampil, supaya geseran ke tengah tepat di ukuran layar mana pun.
+            this.$nextTick(() => requestAnimationFrame(() => {
+                const grid = this.$refs.revealGrid, col = this.$refs.revealCol;
+                if (grid && col) {
+                    const g = grid.getBoundingClientRect(), c = col.getBoundingClientRect();
+                    const fit = grid.closest('.aud-fit');
+                    const sc = fit && fit.offsetWidth ? (fit.getBoundingClientRect().width / fit.offsetWidth) || 1 : 1;
+                    this.revealShift = Math.round(((g.left + g.width / 2) - (c.left + c.width / 2)) / sc);
+                }
+                this.revealReady = true;
+                this._revealTimer = setTimeout(() => { this.revealAnim = true; this.revealStage = 'split'; }, 2400);
+            }));
+        },
+
+        // Run bertimer sedang berjalan (bukan Best Trick) → layar bergaya STANDBY dengan timer.
+        get timedRun() { return this.phase === 'RUNNING' && !this.isBestTrick; },
+        // Run bertimer, menunggu juri, atau reveal skor → tampil bergaya STANDBY.
+        get standbyStyle() { return this.timedRun || this.phase === 'JUDGING' || this.phase === 'REVEALING'; },
 
         boot() {
             this._sounds = {
@@ -1034,7 +1143,7 @@ function livePhaseOverlay() {
         // Best Trick: begitu REVEAL, kartu rider/skor disembunyikan dan yang tampil
         // langsung leaderboard publik.
         get btHide() {
-            return this.isBestTrick && (this.phase === 'REVEALING' || this.phase === 'RUNNING');
+            return this.isBestTrick && this.phase === 'RUNNING';
         },
 
         readData() {
@@ -1050,6 +1159,7 @@ function livePhaseOverlay() {
             this.accumulated = el.dataset.accumulated || '';
             this.bestScore  = el.dataset.best || '';
             this.avatarSrc  = el.dataset.avatar || '';
+            this.riderCity  = el.dataset.city || '';
             this.eventTitle = el.dataset.event || '';
             this.runNumber  = el.dataset.run || '';
             this.divisionLabel = el.dataset.divisionLabel || '';
@@ -1066,6 +1176,8 @@ function livePhaseOverlay() {
                 if (this.phase === 'RUNNING' && this.isBestTrick) this._playSound('end');
                 this.phase = 'REVEALING';
                 clearTimeout(this._timer);
+                const revealKey = this.riderName + '|' + this.runNumber;
+                if (this._revealKey !== revealKey) { this._revealKey = revealKey; this._startReveal(); }
             } else if (serverPhase === 'RUNNING' && this.isBestTrick) {
                 // Best Trick itu cuma 1 trick per percobaan, bukan run bertimer —
                 // gak ada hitung mundur, dan gak auto-pindah ke JUDGING kayak
@@ -1085,6 +1197,7 @@ function livePhaseOverlay() {
                 this.phase = 'IDLE';
                 clearTimeout(this._timer);
             }
+            if (this.phase !== 'REVEALING') this._revealKey = null;
         },
 
         _startCountdown(startedAt, duration) {
