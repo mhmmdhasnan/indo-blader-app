@@ -44,7 +44,7 @@
                                 <span class="mono dim" style="font-size:10px;">{{ strtoupper($r->city) }} · {{ $r->nick }}</span>
                             </div>
                         </div>
-                        <div><x-cat-badge :cat="$r->category" :sm="true" /></div>
+                        <div style="display:flex;flex-wrap:wrap;gap:4px;">@foreach($r->category_list as $cat)<x-cat-badge :cat="$cat" :sm="true" />@endforeach</div>
                         <span class="mono tnum rank-hide" style="font-size:14px;text-align:right;">{{ $r->wins }}</span>
                         <span class="mono tnum rank-hide" style="font-size:14px;text-align:right;">{{ $r->podiums }}</span>
                         <span class="display tnum" style="font-size:22px;text-align:right;color:{{ $i === 0 ? 'var(--lime)' : 'var(--ink)' }};">{{ number_format($r->points) }}</span>

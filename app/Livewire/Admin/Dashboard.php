@@ -1441,6 +1441,7 @@ class Dashboard extends Component
                 'nick'     => $user->name,
                 'city'     => $this->quickAddCity,
                 'age'      => \Carbon\Carbon::parse($this->quickAddDob)->age,
+                'dob'      => $this->quickAddDob,
                 'category' => 'STREET',
                 'stance'   => 'Regular',
                 'slug'     => Str::slug($user->name . '-' . $user->id),

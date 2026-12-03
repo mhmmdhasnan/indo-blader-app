@@ -22,14 +22,14 @@ class Rankings extends Component
 
         if ($rankedRiderIds->isNotEmpty()) {
             $rankedRiders = Rider::whereIn('id', $rankedRiderIds)
-                ->when($this->category !== 'ALL', fn ($q) => $q->where('category', $this->category))
+                ->when($this->category !== 'ALL', fn ($q) => $q->inCategory($this->category))
                 ->with('ranking')
                 ->get()
                 ->sortBy(fn ($r) => $r->ranking?->national_rank ?? PHP_INT_MAX)
                 ->values();
 
             $unrankedRiders = Rider::whereNotIn('id', $rankedRiderIds)
-                ->when($this->category !== 'ALL', fn ($q) => $q->where('category', $this->category))
+                ->when($this->category !== 'ALL', fn ($q) => $q->inCategory($this->category))
                 ->orderByDesc('points')
                 ->get();
 
@@ -37,7 +37,7 @@ class Rankings extends Component
         } else {
             $query = Rider::orderByDesc('points');
             if ($this->category !== 'ALL') {
-                $query->where('category', $this->category);
+                $query->inCategory($this->category);
             }
             $riders = $query->get();
         }

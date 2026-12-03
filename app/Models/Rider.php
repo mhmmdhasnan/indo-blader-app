@@ -9,13 +9,15 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Rider extends Model
 {
     protected $fillable = [
-        'user_id', 'avatar', 'slug', 'name', 'nick', 'city', 'age', 'category', 'stance',
+        'user_id', 'avatar', 'slug', 'name', 'nick', 'city', 'age', 'dob', 'category', 'categories', 'stance',
         'points', 'sponsor', 'wins', 'podiums', 'comps', 'best_score',
         'bio', 'achievements', 'ig', 'yt', 'tt',
     ];
 
     protected $casts = [
         'achievements' => 'array',
+        'categories' => 'array',
+        'dob' => 'date',
         'best_score' => 'float',
     ];
 
@@ -69,15 +71,31 @@ class Rider extends Model
         };
     }
 
+    /** Usia dihitung dari tanggal lahir bila ada; kalau belum diisi, pakai kolom `age` lama. */
+    public function getAgeAttribute($value): ?int
+    {
+        return $this->dob ? $this->dob->age : ($value !== null ? (int) $value : null);
+    }
+
+    public const CATEGORY_LABELS = ['STREET' => 'Street', 'PARK' => 'Park', 'VERT' => 'Vert', 'FLAT' => 'Flatland', 'MINIRAMP' => 'Miniramp'];
+
+    /** Semua kategori rider (kategori utama dulu). Rider lama tanpa `categories` memakai `category` saja. */
+    public function getCategoryListAttribute(): array
+    {
+        $list = array_values(array_unique(array_filter($this->categories ?: [$this->category])));
+
+        return $list ?: array_filter([$this->category]);
+    }
+
+    /** Rider yang kategorinya mencakup $category (kategori utama atau salah satu pilihan tambahan). */
+    public function scopeInCategory($query, string $category)
+    {
+        return $query->where(fn ($q) => $q->where('category', $category)->orWhereJsonContains('categories', $category));
+    }
+
     public function getCategoryLabelAttribute(): string
     {
-        return match ($this->category) {
-            'STREET' => 'Street',
-            'PARK'   => 'Park',
-            'VERT'   => 'Vert',
-            'FLAT'   => 'Flatland',
-            default  => $this->category,
-        };
+        return collect($this->category_list)->map(fn ($c) => self::CATEGORY_LABELS[$c] ?? $c)->implode(', ');
     }
 
     public function getInitialsAttribute(): string

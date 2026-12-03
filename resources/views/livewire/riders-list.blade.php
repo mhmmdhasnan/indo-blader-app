@@ -31,7 +31,7 @@
                         onmouseout="this.querySelector('.rc-photo').style.transform='none'">
                         <div style="position:relative;overflow:hidden;border-bottom:2px solid var(--ink);">
                             <div class="ph rc-photo scanlines" data-ph="Rider portrait" style="height:230px;transition:transform .35s;"></div>
-                            <div style="position:absolute;top:10px;left:10px;"><x-cat-badge :cat="$r->category" /></div>
+                            <div style="position:absolute;top:10px;left:10px;right:10px;display:flex;flex-wrap:wrap;gap:6px;">@foreach($r->category_list as $cat)<x-cat-badge :cat="$cat" />@endforeach</div>
                             <span class="display" style="position:absolute;bottom:6px;right:10px;font-size:50px;color:var(--lime);line-height:0.8;">#{{ $i+1 }}</span>
                         </div>
                         <div style="padding:14px 16px 16px;">

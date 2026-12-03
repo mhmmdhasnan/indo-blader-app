@@ -9,7 +9,7 @@
                 <div class="ph" data-ph="Portrait" style="width:210px;height:250px;flex-shrink:0;border:2px solid var(--ink);"></div>
                 <div style="flex:1;min-width:260px;">
                     <div class="flex gap-s" style="margin-bottom:12px;flex-wrap:wrap;">
-                        <x-cat-badge :cat="$rider->category" />
+                        @foreach($rider->category_list as $cat)<x-cat-badge :cat="$cat" />@endforeach
                         <span class="badge badge-lime">#{{ $rank }} NATIONAL</span>
                         <span class="badge badge-out">{{ $rider->sponsor }}</span>
                     </div>
@@ -18,7 +18,6 @@
                     <div class="flex gap-m" style="flex-wrap:wrap;align-items:center;">
                         <span class="dim">📍 {{ $rider->city }}, Indonesia</span>
                         <span class="dim">· Age {{ $rider->age }}</span>
-                        <span class="dim">· {{ $rider->stance }} stance</span>
                     </div>
                 </div>
                 <div class="flex gap-s" style="flex-wrap:wrap;">
@@ -103,7 +102,6 @@
                     <div class="panel" style="overflow:hidden;">
                         @foreach([
                             ['Category', $rider->category_label],
-                            ['Stance', $rider->stance],
                             ['Sponsor', $rider->sponsor],
                             ['Home City', $rider->city],
                             ['Competitions', $rider->comps],

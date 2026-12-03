@@ -20,7 +20,7 @@ class RidersList extends Component
         $query = Rider::orderByDesc('points');
 
         if ($this->category !== 'ALL') {
-            $query->where('category', $this->category);
+            $query->inCategory($this->category);
         }
 
         return view('livewire.riders-list', ['riders' => $query->get()]);

@@ -599,3 +599,22 @@ html.is-fullscreen footer,
 html.is-fullscreen .nav-fs-hide { display: none !important; }
 [x-cloak] { display: none !important; }
 html.is-fullscreen main { padding: 0 !important; }
+
+/* ── DROPDOWN: panah bawah di semua <select> ─────────────────────
+   Di HP (iOS Safari terutama) <select> yang diberi border/latar sendiri kehilangan panah bawaannya,
+   jadi orang tidak tahu itu dropdown. Panah digambar dengan dua gradient (warna = warna teks → ikut tema
+   gelap/terang). !important supaya tetap menang atas `background` shorthand inline di beberapa select. */
+select:not([multiple]):not([size]) {
+    -webkit-appearance: none !important;
+    appearance: none !important;
+    padding-right: 40px !important;
+    background-image:
+        linear-gradient(45deg, transparent 50%, currentColor 50%),
+        linear-gradient(135deg, currentColor 50%, transparent 50%) !important;
+    background-position: calc(100% - 21px) calc(50% - 1px), calc(100% - 15px) calc(50% - 1px) !important;
+    background-size: 6px 6px, 6px 6px !important;
+    background-repeat: no-repeat !important;
+    cursor: pointer;
+    text-overflow: ellipsis;
+}
+select:disabled { cursor: not-allowed; }
