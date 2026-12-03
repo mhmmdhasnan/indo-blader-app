@@ -179,7 +179,6 @@
         .at.hs.one-run .at-row { grid-template-columns:calc(var(--wk)*var(--u)) 1fr calc(var(--wb)*var(--u)); }
         .at.hs.one-run .at-r, .at.hs.one-run .at-row.h span:nth-child(3) { display:none; }   /* 1 run: kolom RUN = BEST, tidak perlu dua kali */
         .at.hs .at-row.h { height:calc(var(--hh)*var(--u)); font-size:calc(var(--hf)*var(--u)); }
-        .at.hs.no-sc .at-row, .at.hs.no-sc.one-run .at-row { grid-template-columns:calc(var(--wk)*var(--u)) 1fr; }   /* cek heat: tanpa kolom nilai */
         .at.hs .at-rd { gap:calc(var(--gp)*var(--u)); }
         .at.hs .at-nm { line-height:1.04; }
         .at.hs .at-ct { line-height:1.1; }
@@ -569,7 +568,7 @@
                                 @if($section['leaderboard']->isEmpty())
                                     <p class="mono dim" style="font-size:calc(18*var(--u));padding:calc(18*var(--u));">Belum ada rider (approved) di group ini.</p>
                                 @else
-                                    @include('livewire.partials.live-score-table', ['rows' => $section['leaderboard'], 'density' => $hsDensity, 'hideScores' => true])   {{-- grid heat = cek heat saja: tanpa nilai --}}
+                                    @include('livewire.partials.live-score-table', ['rows' => $section['leaderboard'], 'density' => $hsDensity])
                                 @endif
                             </div>
                         @endforeach
