@@ -1972,6 +1972,17 @@ class Dashboard extends Component
             }
             $data['riderAlreadyRan'] = $data['otherJudgeScores']->isNotEmpty();
 
+            // Nomor run / percobaan rider ini yang sudah dinilai (untuk tanda ✓ di pemilih RUN operator).
+            $data['ranRuns'] = ($this->scoringMode === 'live' && $this->judgeEventId && $resolvedLiveRiderId)
+                ? JudgeScore::where('event_id', $this->judgeEventId)
+                    ->where('division_id', Registration::find($this->liveRiderId)?->division_id)
+                    ->where('rider_id', $resolvedLiveRiderId)
+                    ->where('scoring_mode', $data['isBestTrickPhase'] ? 'BEST_TRICK' : 'LIVE')
+                    ->where('live_stage', $selectedLiveStage)
+                    ->where('status', 'DONE')
+                    ->pluck('run_number')->map(fn ($n) => (int) $n)->unique()->values()->all()
+                : [];
+
             // Nilai sebelumnya milik rider yang sedang tampil: Run lain + percobaan Best Trick, digabung (selain yang sedang dinilai).
             // Head Judge melihat semua judge; judge biasa hanya nilainya sendiri (supaya tidak terpengaruh judge lain).
             $data['btHistory'] = collect();

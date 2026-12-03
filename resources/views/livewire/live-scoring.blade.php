@@ -547,7 +547,7 @@
                         </div>
                     </div>
                     <div x-data="{ page: 0, n: {{ max(1, $nxPages->count()) }}, per: 5, total: {{ $nxCount }}, t: null,
-                                   init() { if (this.n > 1) this.t = setInterval(() => { this.page = (this.page + 1) % this.n }, 10000); },
+                                   init() { if (this.n > 1) this.t = setInterval(() => { this.page = (this.page + 1) % this.n }, 5000); },
                                    destroy() { clearInterval(this.t); } }">
                         <div class="aud-cap">CURRENT STANDINGS</div>
                         @foreach($nxPages as $pi => $pageRows)
@@ -556,7 +556,7 @@
                             </div>
                         @endforeach
                         @if($nxCount > 5)
-                            <div class="aud-note" x-text="'ROWS ' + (page * per + 1) + '–' + Math.min((page + 1) * per, total) + ' OF ' + total + ' · ROTATES EVERY 10 SECONDS'"></div>
+                            <div class="aud-note" x-text="'ROWS ' + (page * per + 1) + '–' + Math.min((page + 1) * per, total) + ' OF ' + total + ' · ROTATES EVERY 5 SECONDS'"></div>
                         @endif
                     </div>
                 </div>
@@ -609,14 +609,14 @@
                 @endif
 
                 @if($scoreSections->isNotEmpty() && ($heatView ?? 'grid') === 'gabung')
-                    {{-- Merged version: all heats as one ranking, 10 riders per page (1–10, then 11–20, ...), rotating every 8 s. --}}
+                    {{-- Merged version: all heats as one ranking, 10 riders per page (1–10, then 11–20, ...), rotating every 5 s. --}}
                     @php
                         $mgAll   = $scoreSections->flatMap(fn ($sec) => $sec['leaderboard'])->sortByDesc(fn ($r) => (float) ($r['total'] ?? $r['best'] ?? 0))->values();
                         $mgPages = $mgAll->chunk(10);
                         $mgCount = $mgAll->count();
                     @endphp
                     <div x-data="{ page: 0, n: {{ max(1, $mgPages->count()) }}, per: 10, total: {{ $mgCount }}, t: null,
-                                   init() { if (this.n > 1) this.t = setInterval(() => { this.page = (this.page + 1) % this.n }, 8000); },
+                                   init() { if (this.n > 1) this.t = setInterval(() => { this.page = (this.page + 1) % this.n }, 5000); },
                                    destroy() { clearInterval(this.t); } }">
                         @foreach($mgPages as $pi => $pageRows)
                             <div wire:key="mg-{{ $pi }}" x-show="page === {{ $pi }}" @if($pi > 0) style="display:none;" @endif>
@@ -624,7 +624,7 @@
                             </div>
                         @endforeach
                         @if($mgCount > 10)
-                            <div class="aud-note" x-text="'RIDERS ' + (page * per + 1) + '–' + Math.min((page + 1) * per, total) + ' OF ' + total + ' · ROTATES EVERY 8 SECONDS'"></div>
+                            <div class="aud-note" x-text="'RIDERS ' + (page * per + 1) + '–' + Math.min((page + 1) * per, total) + ' OF ' + total + ' · ROTATES EVERY 5 SECONDS'"></div>
                         @endif
                     </div>
                 @elseif($scoreSections->isNotEmpty())
@@ -648,6 +648,27 @@
                                 @endif
                             </div>
                         @endforeach
+                    </div>
+                @elseif($rowCount > 7)
+                    {{-- Rider banyak: satu halaman maksimal 6 baris (dibagi rata, tanpa halaman yatim), baris besar, berotasi tiap 5 detik. --}}
+                    @php
+                        $lbAll     = $scores->values();
+                        $lbPageCnt = (int) ceil($rowCount / 6);
+                        $lbPer     = (int) ceil($rowCount / $lbPageCnt);
+                        $lbPages   = $lbAll->chunk($lbPer);
+                        $lbDensity = $lbPer <= 4 ? 'd-big' : ($lbPer <= 5 ? 'd-mid' : 'd-tight');
+                        $lbRowH    = $lbPer <= 4 ? 148 : ($lbPer <= 5 ? 118 : 84);
+                    @endphp
+                    {{-- min-height = tinggi halaman penuh: halaman terakhir (rider lebih sedikit) tidak berubah skala saat rotasi. --}}
+                    <div style="min-height:calc({{ 56 + $lbPer * $lbRowH + 70 }}*var(--u));" x-data="{ page: 0, n: {{ $lbPages->count() }}, per: {{ $lbPer }}, total: {{ $rowCount }}, t: null,
+                                   init() { if (this.n > 1) this.t = setInterval(() => { this.page = (this.page + 1) % this.n }, 5000); },
+                                   destroy() { clearInterval(this.t); } }">
+                        @foreach($lbPages as $pi => $pageRows)
+                            <div wire:key="lb-{{ $pi }}" x-show="page === {{ $pi }}" @if($pi > 0) style="display:none;" @endif>
+                                @include('livewire.partials.live-score-table', ['rows' => $pageRows, 'allRows' => $lbAll, 'density' => $lbDensity])
+                            </div>
+                        @endforeach
+                        <div class="aud-note" x-text="'RIDERS ' + (page * per + 1) + '–' + Math.min((page + 1) * per, total) + ' OF ' + total + ' · ROTATES EVERY 5 SECONDS'"></div>
                     </div>
                 @else
                     @include('livewire.partials.live-score-table', ['rows' => $scores, 'density' => $density, 'markRiderId' => $btLeaderboard ? ($liveRider->id ?? null) : null])

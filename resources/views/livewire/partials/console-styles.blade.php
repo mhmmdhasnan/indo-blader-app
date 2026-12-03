@@ -20,6 +20,7 @@
 .oc-seg button{flex:1;min-height:48px;background:transparent;border:2px solid var(--ink-3,#8a8a90);margin-left:-2px;color:inherit;font:700 13px var(--font-mono,monospace);letter-spacing:.08em;cursor:pointer}
 .oc-seg button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .oc-seg button:disabled{opacity:.45;cursor:not-allowed}
+.oc-seg button .ck{color:#16a34a;margin-right:8px;font-weight:700}
 .oc-title{font-size:36px;line-height:36px;letter-spacing:.02em}
 .oc-timer{font-size:var(--oc-timer,96px);line-height:var(--oc-timer-lh,88px);letter-spacing:.02em}
 .oc-chip{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;background:var(--bg-2);font-weight:700;font-size:14px}

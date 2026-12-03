@@ -193,8 +193,9 @@
                 @php $ocMaxRun = $ocIsJam ? 1 : ($ocBestTrick ? 2 : 3); $ocLocked = $ocRunning || $ocPhase === 'REVEALING'; @endphp
                 <div class="oc-seg" role="group" aria-label="Nomor run">
                     @for($i = 1; $i <= $ocMaxRun; $i++)
+                        @php $ocRunDone = in_array($i, $ranRuns ?? [], true); @endphp
                         <button type="button" wire:click="$set('liveRunNumber', {{ $i }})" class="{{ (int) $liveRunNumber === $i ? 'on' : '' }}"
-                            aria-pressed="{{ (int) $liveRunNumber === $i ? 'true' : 'false' }}" @if($ocLocked) disabled @endif>{{ $ocRunLabel }} {{ $i }}</button>
+                            aria-pressed="{{ (int) $liveRunNumber === $i ? 'true' : 'false' }}" @if($ocRunDone) title="{{ $ocRunLabel }} {{ $i }} sudah dinilai" @endif @if($ocLocked) disabled @endif>@if($ocRunDone)<span class="ck" aria-hidden="true">✓</span>@endif{{ $ocRunLabel }} {{ $i }}</button>
                     @endfor
                 </div>
             </div>
