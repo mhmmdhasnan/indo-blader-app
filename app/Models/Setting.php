@@ -39,6 +39,7 @@ class Setting extends Model
         'judge'      => 'Judge',
         'head_judge' => 'Head Judge',
         'operator'   => 'Operator',
+        'mc'         => 'MC',
         'registrar'  => 'Registrar',
         'admin'      => 'Admin',
     ];
@@ -47,7 +48,7 @@ class Setting extends Model
     public static function liveAccessRoles(): array
     {
         $roles = json_decode(static::get('live_access_roles', ''), true);
-        $roles = is_array($roles) ? $roles : ['admin', 'judge', 'head_judge', 'operator'];
+        $roles = is_array($roles) ? $roles : ['admin', 'judge', 'head_judge', 'operator', 'mc'];
 
         return array_values(array_unique(array_merge(['admin'], $roles)));
     }

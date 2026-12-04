@@ -11,6 +11,7 @@ use App\Livewire\Gallery;
 use App\Livewire\Home;
 use App\Livewire\Judge\Dashboard as JudgeDashboard;
 use App\Livewire\LiveScoring;
+use App\Livewire\Mc\Dashboard as McDashboard;
 use App\Livewire\NotificationInbox;
 use App\Livewire\Auth\ForgotPassword;
 use App\Livewire\Auth\ResetPassword;
@@ -41,6 +42,7 @@ Route::post('/logout', function () {
 Route::get('/admin', Dashboard::class)->name('admin')->middleware('role:admin,registrar');
 Route::get('/judge', JudgeDashboard::class)->name('judge')->middleware('role:judge,head_judge,operator');
 Route::get('/print/heat/{division}', [HeatSheetController::class, 'show'])->name('print.heat')->middleware('role:admin,registrar,judge,head_judge,operator');
+Route::get('/mc', McDashboard::class)->name('mc')->middleware('role:mc,admin');
 Route::get('/rider', RiderDashboard::class)->name('rider.dashboard')->middleware('role:rider');
 
 // ── Public routes ────────────────────────────────────────────────────────────

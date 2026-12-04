@@ -33,6 +33,22 @@ class Event extends Model
         'live_jam'       => 'boolean',
     ];
 
+    /**
+     * Event yang sedang aktif di panggung: pilihan Operator (Setting active_event_id),
+     * kalau kosong event LIVE, lalu event terdekat dengan hari ini.
+     */
+    public static function active(): ?self
+    {
+        $settingId = Setting::get('active_event_id');
+        if ($settingId && $event = static::find($settingId)) {
+            return $event;
+        }
+
+        return static::where('status', 'LIVE')->orderBy('date')->first()
+            ?? static::orderByRaw('ABS(DATEDIFF(date, NOW()))')->orderBy('date')->first()
+            ?? static::orderBy('date')->first();
+    }
+
     public function registrations(): HasMany
     {
         return $this->hasMany(Registration::class);

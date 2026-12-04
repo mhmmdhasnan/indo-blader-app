@@ -212,6 +212,14 @@
                     @error('judgeGroupId') <p class="oc-err">{{ $message }}</p> @enderror
                     @error('judgeDivisionId') <p class="oc-err">{{ $message }}</p> @enderror
                 </div>
+            @else
+                <div class="col" style="gap:4px;">
+                    <span class="oc-lbl">Durasi timer (detik)</span>
+                    <div class="flex" style="align-items:center;gap:12px;">
+                        <input type="number" wire:model.live.debounce.500ms="runDuration" min="10" max="3600" step="5" class="input-field" style="width:140px;min-height:48px;" @if($ocRunning) disabled @endif aria-label="Durasi timer run dalam detik">
+                        <span class="mono dim" style="font-size:12px;">{{ floor((int) $runDuration / 60) }}m {{ (int) $runDuration % 60 }}s</span>
+                    </div>
+                </div>
             @endif
             @include('livewire.partials.run-timer', ['started' => $ocStartedTs, 'duration' => $ocDuration, 'running' => $ocRunning])
 

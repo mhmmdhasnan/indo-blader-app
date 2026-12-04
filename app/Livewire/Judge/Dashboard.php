@@ -54,6 +54,8 @@ class Dashboard extends Component
     // saat input dikosongkan Livewire mengirim '' dan akan meng-unset property bertipe int,
     // yang bikin render berikutnya error "Property not found".
     public $jamDuration            = 0;
+    // Operator: durasi timer run biasa (non-jamming) untuk event aktif, detik. Tanpa type `int`, alasan sama dengan $jamDuration.
+    public $runDuration            = 0;
     public bool   $scoreReopened   = false; // true when Head Judge reopened this judge's DONE score for revision
 
     // Category review
@@ -116,11 +118,13 @@ class Dashboard extends Component
         $this->scoreSubmitted  = false;
         $this->koMatchId       = 0;
         $this->liveRiderId     = 0;
+        $this->runDuration     = 0;   // dimuat ulang dari event yang baru
         $this->initCriteria();
     }
 
     public function updatedJudgeEventId(): void
     {
+        $this->runDuration = 0;
         $event = Event::find($this->judgeEventId);
         $this->judgeDivisionId = $event?->active_division_id ?? 0;
         $this->judgeGroupId    = $event?->active_group_id ?? 0;
@@ -1130,6 +1134,33 @@ class Dashboard extends Component
         $division->update(['jam_duration' => min(3600, $seconds)]);
     }
 
+    /**
+     * Operator mengatur durasi timer run biasa langsung dari konsol (seperti jamming).
+     * Disimpan ke events.run_duration — sumber yang sama dipakai layar publik, Head Judge, Judge, dan MC.
+     * Run yang sedang berjalan tidak boleh diubah di tengah jalan (timer-nya sudah dihitung dari durasi lama).
+     */
+    public function updatedRunDuration(): void
+    {
+        if (!auth()->user()->isOperator() || !$this->judgeEventId) return;
+
+        // Input kosong / <10 detik = masih mengetik, jangan disimpan dulu.
+        $seconds = (int) $this->runDuration;
+        if ($seconds < 10) return;
+
+        $event = Event::find($this->judgeEventId);
+        if (!$event || ($event->live_phase === 'RUNNING' && !$event->live_jam)) return;
+
+        // Query update (tanpa observer): run_duration bukan field live, jadi dorong pembaruan layar publik manual.
+        Event::whereKey($event->id)->update(['run_duration' => min(3600, $seconds)]);
+
+        try {
+            \App\Events\LiveScoreUpdated::push($event->id);
+        } catch (\Throwable $e) {
+            // Websocket mati tidak boleh menggagalkan input Operator; layar publik tetap sinkron lewat poll-nya.
+            report($e);
+        }
+    }
+
     private function initJamScores(\Illuminate\Support\Collection $registrations): void
     {
         $criteria = $this->loadCriteria('LIVE');
@@ -1772,6 +1803,9 @@ class Dashboard extends Component
             $data['jamSubmitted']  = [];
             $data['jamAllScores']  = [];
             $data['jamIsLive']     = (bool) ($data['activeEvent']?->live_jam && $data['activeEvent']?->live_phase === 'RUNNING');
+            if (auth()->user()->isOperator() && (int) $this->runDuration === 0 && $data['activeEvent']) {
+                $this->runDuration = (int) ($data['activeEvent']->run_duration ?: 60);
+            }
             if ($data['jamDivision']) {
                 if ($this->jamDuration === 0) {
                     $this->jamDuration = $data['jamDivision']->jam_duration;

@@ -950,7 +950,7 @@ class Dashboard extends Component
             'userName'     => 'required|string|max:100',
             'userUsername' => 'required|string|max:30|alpha_dash|unique:users,username' . ($this->userId ? ",{$this->userId}" : ''),
             'userEmail'    => 'required|email|unique:users,email' . ($this->userId ? ",{$this->userId}" : ''),
-            'userRole'     => 'required|in:admin,head_judge,judge,rider,registrar',
+            'userRole'     => 'required|in:admin,head_judge,judge,rider,registrar,mc',
         ];
         if (!$this->userId) {
             $rules['userPassword'] = 'required|min:8';

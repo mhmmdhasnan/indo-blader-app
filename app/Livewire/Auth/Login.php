@@ -35,6 +35,7 @@ class Login extends Component
             'judge'      => route('judge'),
             'head_judge' => route('judge'),
             'operator'   => route('judge'),
+            'mc'         => route('mc'),
             default      => route('rider.dashboard'),
         };
 

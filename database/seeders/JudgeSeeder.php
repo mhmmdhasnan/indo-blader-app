@@ -30,6 +30,16 @@ class JudgeSeeder extends Seeder
             ]
         );
 
+        User::firstOrCreate(
+            ['email' => 'mc@indoblader.id'],
+            [
+                'name'     => 'MC',
+                'username' => 'mc',
+                'password' => Hash::make('mc12345678'),
+                'role'     => 'mc',
+            ]
+        );
+
         $judges = [
             ['name' => 'Judge 1', 'username' => 'judge1', 'email' => 'judge1@indoblader.id'],
             ['name' => 'Judge 2', 'username' => 'judge2', 'email' => 'judge2@indoblader.id'],

@@ -1445,6 +1445,7 @@
                                             <option value="judge">Judge</option>
                                             <option value="head_judge">Head Judge</option>
                                             <option value="registrar">Registrar (Panitia Registrasi)</option>
+                                            <option value="mc">MC (Pembawa Acara)</option>
                                             <option value="admin">Admin</option>
                                         </select>
                                         @error('userRole') <p style="color:var(--red);font-size:11px;margin-top:3px;">{{ $message }}</p> @enderror
@@ -1496,7 +1497,7 @@
 
                     {{-- User table (admin / head judge / judge — rider punya tabel sendiri di bawah) --}}
                     @php
-                        $staffUsers = $users->whereIn('role', ['admin', 'registrar', 'head_judge', 'judge'])->values();
+                        $staffUsers = $users->whereIn('role', ['admin', 'registrar', 'mc', 'head_judge', 'judge'])->values();
                         $riderUsers = $users->where('role', 'rider')->values();
                     @endphp
                     @if(isset($users) && $users->count())
@@ -1530,6 +1531,7 @@
                                             'admin'      => 'lime',
                                             'head_judge' => 'red',
                                             'registrar'  => 'lime',
+                                            'mc'         => 'red',
                                             'judge'      => 'out',
                                             default      => 'solid',
                                         }
